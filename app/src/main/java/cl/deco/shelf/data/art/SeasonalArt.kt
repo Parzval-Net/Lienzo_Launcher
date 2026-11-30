@@ -31,12 +31,16 @@ class SeasonalArt(context: Context) {
             if (dir.exists()) dir.deleteRecursively()
             return null
         }
-        val list = HALLOWEEN
+        val list = catalogFor(season) ?: return null
+        if (dir.exists()) {
+            dir.listFiles()?.forEach { if (!it.name.startsWith("$season-")) it.delete() }
+        }
         ensureFallback(season, list[0])
         if (list.any { !it.bundled && fileFor(season, it).length() == 0L }) {
             startDownload(season, list)
         }
-        val start = (tickPrefs.getInt(KEY_LAST, -1) + 1).mod(list.size)
+        val lastKey = "${KEY_LAST}_$season"
+        val start = (tickPrefs.getInt(lastKey, -1) + 1).mod(list.size)
         var pickedIdx = -1
         var pickedFile: File? = null
         for (offset in list.indices) {
@@ -49,9 +53,9 @@ class SeasonalArt(context: Context) {
             }
         }
         if (pickedIdx < 0 || pickedFile == null) return null
-        tickPrefs.edit().putInt(KEY_LAST, pickedIdx).apply()
+        tickPrefs.edit().putInt(lastKey, pickedIdx).apply()
         val w = list[pickedIdx]
-        return Artwork(id = "season-$season-${w.file}", title = w.title, artist = w.author, year = null, museum = w.license, file = pickedFile)
+        return Artwork(id = "season-$season-${w.file}", title = w.title, artist = w.author, year = w.year, museum = w.license, file = pickedFile)
     }
 
     private fun fileFor(season: String, w: Wallpaper) = File(dir, "$season-${w.file}")
@@ -127,7 +131,7 @@ class SeasonalArt(context: Context) {
         return cm.getNetworkCapabilities(net)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
     }
 
-    private class Wallpaper(val file: String, val title: String, val author: String, val license: String, val bundled: Boolean = false)
+    private class Wallpaper(val file: String, val title: String, val author: String, val license: String, val bundled: Boolean = false, val year: String? = null)
 
     companion object {
         private const val TAG = "SeasonalArt"
@@ -138,6 +142,12 @@ class SeasonalArt(context: Context) {
         internal fun remoteUrl(season: String, file: String): String =
             "https://raw.githubusercontent.com/Parzval-Net/Lienzo_Launcher/main/seasonal/$season/$file"
 
+        private fun catalogFor(season: String): List<Wallpaper>? = when (season) {
+            Seasonal.HALLOWEEN_ID -> HALLOWEEN
+            Seasonal.CHRISTMAS_ID -> CHRISTMAS
+            else -> null
+        }
+
         private val HALLOWEEN = listOf(
             Wallpaper("001.webp", "Casa embrujada", "Ilustración de CleanYourTV", "CC0 1.0", bundled = true),
             Wallpaper("002.jpg", "Calabaza en la escalera", "Alabama Extension", "CC0 1.0"),
@@ -147,6 +157,17 @@ class SeasonalArt(context: Context) {
             Wallpaper("006.jpg", "La luna saliendo tras los árboles", "Halleyuncometafotografo", "CC BY-SA 4.0"),
             Wallpaper("007.jpg", "Cementerio antiguo en la niebla", "Andrey Romanenko", "CC BY-SA 4.0"),
             Wallpaper("008.jpg", "Luna llena sobre el fiordo Gullmarn, Suecia", "W.carter", "CC BY-SA 4.0"),
+        )
+
+        private val CHRISTMAS = listOf(
+            Wallpaper("001.webp", "Feliz Navidad (Glade Jul)", "Viggo Johansen", "Colección Hirschsprung · Dominio público", bundled = true, year = "1891"),
+            Wallpaper("002.jpg", "El censo de Belén", "Pieter Bruegel el Viejo", "Museos Reales de Bellas Artes de Bélgica · Dominio público", year = "1566"),
+            Wallpaper("003.jpg", "La adoración de los pastores", "Gerard van Honthorst", "Wallraf-Richartz-Museum · Dominio público", year = "1622"),
+            Wallpaper("004.jpg", "Nochebuena (Julaftonen)", "Carl Larsson", "Nationalmuseum, Estocolmo · Dominio público", year = "1904"),
+            Wallpaper("005.jpg", "El recién nacido (Le Nouveau-Né)", "Georges de La Tour", "Musée des Beaux-Arts de Rennes · Dominio público", year = "c. 1648"),
+            Wallpaper("006.jpg", "El corto día de invierno llega a su fin", "Joseph Farquharson", "Lady Lever Art Gallery · Dominio público", year = "1903"),
+            Wallpaper("007.jpg", "Paisaje invernal con patinadores", "Hendrick Avercamp", "Dominio público", year = "c. 1610"),
+            Wallpaper("008.jpg", "La urraca (La Pie)", "Claude Monet", "Musée d'Orsay · Dominio público", year = "1868-1869"),
         )
     }
 }

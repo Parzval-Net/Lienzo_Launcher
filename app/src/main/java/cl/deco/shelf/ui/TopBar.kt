@@ -147,8 +147,8 @@ class TopBar(
     private var settingsPill: View? = null
     private var lastGreetingHour = -1
     private var lastGreetingOverride: String? = null
-    /** Skin de temporada: calabaza en Wi-Fi, murciélago en Entradas y fantasma en Ajustes (Fluent Emoji 3D, MIT). */
-    private var season = false
+    /** Skin de temporada vigente ("halloween" o "christmas"), o null fuera de temporada. */
+    private var season: String? = null
     private val artChip = tv(ctx, 13f, Ui.TEXT2, "sans-serif-medium").apply {
         visibility = GONE
         setPadding(context.dp(10), context.dp(4), context.dp(10), context.dp(4))
@@ -195,7 +195,7 @@ class TopBar(
             v.animate().cancel()
             val s = if (has) 1.04f else 1f
             v.animate().scaleX(s).scaleY(s).setDuration(140).setInterpolator(Ui.DECEL).start()
-            if (has && season) nudge(img)
+            if (has && season != null) nudge(img)
         }
         val lbl = tv(ctx, 14f, Ui.TEXT, "sans-serif-medium").apply {
             this.text = text
@@ -345,48 +345,83 @@ class TopBar(
 
     fun setWeather(w: Weather?) { lastWeather = w; renderWeather() }
 
-    fun setOnline(on: Boolean) { if (online != on) { online = on; renderWeather(); if (season) seasonIcons() } }
+    fun setOnline(on: Boolean) { if (online != on) { online = on; renderWeather(); if (season != null) seasonIcons() } }
 
-    /** Entra o sale de la skin de temporada: cambia los íconos de las píldoras por los de Halloween o los originales. */
-    fun setSeason(on: Boolean) {
-        if (season == on) return
-        season = on
+    /** Entra o sale de la skin de temporada: cambia los íconos de las píldoras según la temporada o restaura los originales. */
+    fun setSeason(id: String?) {
+        if (season == id) return
+        season = id
         seasonIcons()
     }
 
     private fun pillIcon(p: View?) = (p as? LinearLayout)?.getChildAt(0) as? ImageView
 
     private fun seasonIcons() {
-        val pumpkin = if (online) cl.deco.shelf.R.drawable.halloween_pumpkin_lit else cl.deco.shelf.R.drawable.halloween_pumpkin_dark
-        for ((p, spooky) in listOf(
-            wifiPill to pumpkin,
-            inputsPill to cl.deco.shelf.R.drawable.halloween_bat,
-            settingsPill to cl.deco.shelf.R.drawable.halloween_ghost,
-        )) {
+        val halloween = season == cl.deco.shelf.util.Seasonal.HALLOWEEN_ID
+        val christmas = season == cl.deco.shelf.util.Seasonal.CHRISTMAS_ID
+        val entries = when {
+            halloween -> listOf(
+                wifiPill to (if (online) cl.deco.shelf.R.drawable.halloween_pumpkin_lit else cl.deco.shelf.R.drawable.halloween_pumpkin_dark),
+                inputsPill to cl.deco.shelf.R.drawable.halloween_bat,
+                settingsPill to cl.deco.shelf.R.drawable.halloween_ghost,
+            )
+            christmas -> listOf(
+                wifiPill to cl.deco.shelf.R.drawable.ic_xmas_star,
+                inputsPill to cl.deco.shelf.R.drawable.ic_xmas_tree,
+                settingsPill to cl.deco.shelf.R.drawable.ic_xmas_gift,
+            )
+            else -> listOf(wifiPill to 0, inputsPill to 0, settingsPill to 0)
+        }
+        for ((p, iconRes) in entries) {
             val img = pillIcon(p) ?: continue
             if (img.getTag(cl.deco.shelf.R.id.season_tint) == null) img.setTag(cl.deco.shelf.R.id.season_tint, img.imageTintList)
-            val size = ctx.dp(if (season) 24 else 18)
+            val savedTint = img.getTag(cl.deco.shelf.R.id.season_tint) as? android.content.res.ColorStateList
+            val size = ctx.dp(if (halloween) 24 else 18)
             img.layoutParams = img.layoutParams.apply { width = size; height = size }
-            if (season) {
-                img.setImageResource(spooky); img.imageTintList = null
-            } else {
-                img.setImageResource(img.tag as Int)
-                img.imageTintList = img.getTag(cl.deco.shelf.R.id.season_tint) as? android.content.res.ColorStateList
+            when {
+                halloween -> {
+                    img.setImageResource(iconRes)
+                    img.imageTintList = null
+                    img.alpha = 1f
+                }
+                christmas -> {
+                    img.setImageResource(iconRes)
+                    img.imageTintList = savedTint
+                    img.alpha = if (p === wifiPill && !online) 0.45f else 1f
+                }
+                else -> {
+                    img.setImageResource(img.tag as Int)
+                    img.imageTintList = savedTint
+                    img.alpha = 1f
+                }
             }
         }
     }
 
-    /** Al enfocar: el murciélago bate las alas dos veces y el fantasma sube y vuelve. La calabaza queda quieta. */
+    /** Micro-animación al enfocar las píldoras en temporada (Halloween o Navidad). */
     private fun nudge(img: ImageView) {
-        img.animate().cancel(); img.scaleY = 1f; img.translationY = 0f
-        when (img.tag as Int) {
-            cl.deco.shelf.R.drawable.ic_inputs -> img.animate().scaleY(0.72f).setDuration(130).withEndAction {
-                img.animate().scaleY(1f).setDuration(130).withEndAction {
-                    img.animate().scaleY(0.72f).setDuration(130).withEndAction { img.animate().scaleY(1f).setDuration(130) }
+        img.animate().cancel(); img.scaleX = 1f; img.scaleY = 1f; img.rotation = 0f; img.translationY = 0f
+        when (season) {
+            cl.deco.shelf.util.Seasonal.HALLOWEEN_ID -> when (img.tag as Int) {
+                cl.deco.shelf.R.drawable.ic_inputs -> img.animate().scaleY(0.72f).setDuration(130).withEndAction {
+                    img.animate().scaleY(1f).setDuration(130).withEndAction {
+                        img.animate().scaleY(0.72f).setDuration(130).withEndAction { img.animate().scaleY(1f).setDuration(130) }
+                    }
+                }
+                cl.deco.shelf.R.drawable.ic_q_settings -> img.animate().translationY(-ctx.dpf(3f)).setDuration(450).withEndAction {
+                    img.animate().translationY(0f).setDuration(450)
                 }
             }
-            cl.deco.shelf.R.drawable.ic_q_settings -> img.animate().translationY(-ctx.dpf(3f)).setDuration(450).withEndAction {
-                img.animate().translationY(0f).setDuration(450)
+            cl.deco.shelf.util.Seasonal.CHRISTMAS_ID -> when (img.tag as Int) {
+                cl.deco.shelf.R.drawable.ic_inputs -> img.animate().rotation(-7f).setDuration(140).withEndAction {
+                    img.animate().rotation(7f).setDuration(160).withEndAction { img.animate().rotation(0f).setDuration(140) }
+                }
+                cl.deco.shelf.R.drawable.ic_q_wifi -> img.animate().scaleX(1.18f).scaleY(1.18f).setDuration(150).withEndAction {
+                    img.animate().scaleX(1f).scaleY(1f).setDuration(150)
+                }
+                cl.deco.shelf.R.drawable.ic_q_settings -> img.animate().translationY(-ctx.dpf(3f)).setDuration(160).withEndAction {
+                    img.animate().translationY(0f).setDuration(160)
+                }
             }
         }
     }

@@ -17,10 +17,25 @@ class SeasonalTest {
         assertFalse(Seasonal.halloween(LocalDate.of(2026, 3, 31)))
     }
 
+    @Test fun ventanaNavidad() {
+        assertFalse(Seasonal.christmas(LocalDate.of(2026, 11, 30)))
+        assertTrue(Seasonal.christmas(LocalDate.of(2026, 12, 1)))
+        assertTrue(Seasonal.christmas(LocalDate.of(2026, 12, 24)))
+        assertTrue(Seasonal.christmas(LocalDate.of(2026, 12, 25)))
+        assertTrue(Seasonal.christmas(LocalDate.of(2026, 12, 31)))
+        assertTrue(Seasonal.christmas(LocalDate.of(2027, 1, 1)))
+        assertTrue(Seasonal.christmas(LocalDate.of(2027, 1, 6)))
+        assertFalse(Seasonal.christmas(LocalDate.of(2027, 1, 7)))
+    }
+
     @Test fun ajusteApagado() {
         assertNull(Seasonal.paletteFor(LocalDate.of(2026, 10, 31), false))
         assertEquals(Seasonal.HALLOWEEN, Seasonal.paletteFor(LocalDate.of(2026, 10, 31), true))
         assertNull(Seasonal.paletteFor(LocalDate.of(2026, 11, 2), true))
+        assertNull(Seasonal.paletteFor(LocalDate.of(2026, 12, 25), false))
+        assertEquals(Seasonal.CHRISTMAS, Seasonal.paletteFor(LocalDate.of(2026, 12, 25), true))
+        assertEquals(Seasonal.CHRISTMAS_ID, Seasonal.active(LocalDate.of(2026, 12, 1), true))
+        assertNull(Seasonal.active(LocalDate.of(2026, 12, 1), false))
     }
 
     @Test fun fondosEnElApkYRemotos() {
@@ -33,11 +48,29 @@ class SeasonalTest {
             "https://raw.githubusercontent.com/Parzval-Net/Lienzo_Launcher/main/seasonal/halloween/002.jpg",
             cl.deco.shelf.data.art.SeasonalArt.remoteUrl("halloween", "002.jpg"),
         )
+
+        val xmasFallback = java.io.File("src/main/assets/seasonal/christmas/001.webp")
+        assertTrue(xmasFallback.length() in 1..46_080)
+        val repoXmas = java.io.File("../seasonal/christmas")
+        assertEquals(8, (1..8).count { java.io.File(repoXmas, "%03d.jpg".format(it)).length() > 0 })
+        assertTrue(java.io.File(repoXmas, "CREDITS.md").exists())
+        assertEquals(
+            "https://raw.githubusercontent.com/Parzval-Net/Lienzo_Launcher/main/seasonal/christmas/002.jpg",
+            cl.deco.shelf.data.art.SeasonalArt.remoteUrl("christmas", "002.jpg"),
+        )
     }
 
-    @Test fun saludo() {
+    @Test fun saludoYEtiquetas() {
         assertEquals("Noche de Halloween", Seasonal.greeting(LocalDate.of(2026, 10, 31), 21))
         assertNull(Seasonal.greeting(LocalDate.of(2026, 10, 31), 12))
         assertNull(Seasonal.greeting(LocalDate.of(2026, 10, 30), 21))
+
+        assertEquals("Nochebuena", Seasonal.greeting(LocalDate.of(2026, 12, 24), 21))
+        assertEquals("Christmas Eve", Seasonal.greeting(LocalDate.of(2026, 12, 24), 21, english = true))
+        assertEquals("Feliz Navidad", Seasonal.greeting(LocalDate.of(2026, 12, 25), 11))
+        assertEquals("Nochevieja", Seasonal.greeting(LocalDate.of(2026, 12, 31), 22))
+        assertEquals("❄ Feliz Navidad", Seasonal.label(LocalDate.of(2026, 12, 25)))
+        assertEquals("❄ Merry Christmas", Seasonal.label(LocalDate.of(2026, 12, 25), english = true))
+        assertEquals("❄ Temporada de Navidad", Seasonal.label(LocalDate.of(2026, 12, 10)))
     }
 }

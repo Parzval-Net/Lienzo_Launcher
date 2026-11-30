@@ -194,7 +194,7 @@ class SettingsPages(private val ctx: android.content.Context, private val panel:
         toggle(t("Atenuar de noche", "Dim at night"), ShelfPrefs.NIGHT_DIM, t("Sí", "Yes"), t("No", "No"), { p.nightDim }, { p.nightDim = it }),
         choice(t("Desenfoque en grilla", "App grid blur"), ShelfPrefs.BLUR_LEVEL, listOf(t("Ninguno", "None"), t("Bajo", "Low"), t("Medio", "Medium"), t("Alto", "High")), listOf(0, 1, 2, 3), { p.blurLevel }, { p.blurLevel = it }),
         toggle(t("Colores", "Colors"), ShelfPrefs.DYNAMIC_COLORS, t("Dinámicos desde la obra", "Dynamic from artwork"), t("Neutros", "Neutral"), { p.dynamicColors }, { p.dynamicColors = it }),
-        toggle(t("Temporada", "Seasonal"), ShelfPrefs.SEASONAL, t("Halloween (24 oct a 1 nov)", "Halloween (Oct 24 - Nov 1)"), t("Apagada", "Off"), { p.seasonal }, { p.seasonal = it }),
+        toggle(t("Temporada", "Seasonal"), ShelfPrefs.SEASONAL, t("Halloween y Navidad", "Halloween & Christmas"), t("Apagada", "Off"), { p.seasonal }, { p.seasonal = it }),
     ))
 
     /** Todas las colecciones (imágenes o videos), General primero. */

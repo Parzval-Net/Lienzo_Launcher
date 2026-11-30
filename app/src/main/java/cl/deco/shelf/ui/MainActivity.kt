@@ -319,7 +319,7 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
             onWifi = { QuickAccess.launch(this, QuickAccess.items[0]) },
             onSettings = { openSettingsChooser() },
         )
-        topBar.setSeason(Theme.season != null)
+        topBar.setSeason(Seasonal.active(LocalDate.now(), prefs.seasonal))
         content.addView(topBar, FrameLayout.LayoutParams(-1, dp(76)).apply {
             topMargin = dp(16); leftMargin = dp(34); rightMargin = dp(34)
         })
@@ -562,18 +562,28 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
         cl.deco.shelf.service.KeyMap.foreground = { handleRemoteAction(it, 0L) }
         updatePanel.onHostResume()
         ioData.execute { cl.deco.shelf.service.ServiceRepair.repairIfNeeded(applicationContext) }
-        batsOncePerDay()
+        seasonalWelcomeOncePerDay()
     }
 
-    /** Halloween: murciélagos sobre el home la primera vez que se abre en el día. */
-    private fun batsOncePerDay() {
-        if (Theme.season == null) return
+    /** Saludo animado de temporada (murciélagos en Halloween, nieve suave en Navidad) la primera vez del día. */
+    private fun seasonalWelcomeOncePerDay() {
+        val season = Seasonal.active(LocalDate.now(), prefs.seasonal) ?: return
         val today = LocalDate.now().toString()
-        if (prefs.sp.getString("season_bats_day", null) == today) return
-        prefs.sp.edit().putString("season_bats_day", today).apply()
-        val v = BatFlightView(this)
-        rootView.addView(v, FrameLayout.LayoutParams(-1, -1))
-        v.play(14, 3200L) { rootView.post { rootView.removeView(v) } }
+        val key = "season_${season}_day"
+        if (prefs.sp.getString(key, null) == today) return
+        prefs.sp.edit().putString(key, today).apply()
+        when (season) {
+            Seasonal.HALLOWEEN_ID -> {
+                val v = BatFlightView(this)
+                rootView.addView(v, FrameLayout.LayoutParams(-1, -1))
+                v.play(14, 3200L) { rootView.post { rootView.removeView(v) } }
+            }
+            Seasonal.CHRISTMAS_ID -> {
+                val v = SnowfallView(this)
+                rootView.addView(v, FrameLayout.LayoutParams(-1, -1))
+                v.play(28, 5500L) { rootView.post { rootView.removeView(v) } }
+            }
+        }
     }
 
     override fun onPause() {
@@ -686,7 +696,7 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
             val t = LocalTime.now()
             topBar.setTime(Es.hora(t.hour, t.minute, prefs.clock24))
             val d = LocalDate.now()
-            topBar.setGreeting(t.hour, if (Theme.season != null) Seasonal.greeting(d, t.hour) else null)
+            topBar.setGreeting(t.hour, if (Theme.season != null) Seasonal.greeting(d, t.hour, Es.english) else null)
             topBar.setWifiSsid(getWifiSsid())
             if (d != lastDate) {
                 lastDate = d
@@ -748,7 +758,7 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
         val list = holidayCache[d.year]
         if (list == null) { loadHolidays(d.year); return }
         holidayName = list.firstOrNull { it.date == d }?.name
-        topBar.setHoliday(holidayName ?: if (Theme.season != null) Seasonal.label(d) else null)
+        topBar.setHoliday(holidayName ?: if (Theme.season != null) Seasonal.label(d, Es.english) else null)
     }
 
     /** Entra o sale de la skin de temporada al cambiar el día o el ajuste. */
@@ -756,7 +766,7 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
         val s = Seasonal.paletteFor(d, prefs.seasonal)
         if (s === Theme.season) return
         Theme.season = s
-        topBar.setSeason(s != null)
+        topBar.setSeason(Seasonal.active(d, prefs.seasonal))
         artController.applyPalette(animate = true)
         if (ready) artController.nextArtNow() // cambia a (o sale de) las obras de temporada
     }
