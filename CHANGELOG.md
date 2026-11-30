@@ -2,6 +2,12 @@
 
 Formato por versión. El release de GitHub usa la sección de su versión como notas (tools/release.sh).
 
+## 1.3.3 (2026-11-29)
+- Pack temático de Navidad (1–28 dic): 8 obras festivas en estilo óleo/galería (3 obras clásicas de Johansen, Bruegel y Larsson + 5 escenas navideñas exclusivas) descargadas bajo demanda desde GitHub con respaldo offline en el APK, paleta dorado/pino nocturno, íconos vectoriales navideños (árbol, estrella y regalo), botones festivos temporales (verde pino + borde dorado y foco rojo carmesí) y nevada suave de bienvenida (`SnowfallView`).
+- Pack temático de Año Nuevo (29 dic–3 ene): 6 escenas nocturnas y de celebración al óleo (Krøyer + fuegos artificiales sobre río, torre del reloj, brindis, faroles y bulevar parisino) descargadas bajo demanda, paleta oro champaña/medianoche, botones champaña temporales, íconos de destellos/reloj/copa y animación de destellos (`FireworksView`).
+- Control bajo demanda en Ajustes (*Pantalla y fondos › Temas de temporada*): selector `Tema temporal` para elegir modo `Automático (fechas)`, activar manualmente `Navidad`, `Año Nuevo` o `Halloween`, o apagarlo (`Desactivado`), más acción directa `Cargar obras del pack` con progreso de descarga.
+- Depuración de transiciones estacionales: `ArtController` valida la temporada exacta al restaurar caché entre cambios de pack y `TopBar` sincroniza estado de foco y reinicia animaciones de íconos al cambiar de tema sin artifacts.
+
 ## 1.3.2 (2026-11-24)
 - Iconografía vectorial modernizada (trazo redondeado estilo tvOS/Lucide): nuevos íconos dedicados para Entradas (`ic_inputs`), reinicio, actualización, apagado programado y categorías de Ajustes, además del rediseño de HDMI/AV/TV, accesos rápidos y reloj/alarma.
 - Menú de Ajustes renovado: tarjeta de vidrio ahumado adaptable a pantalla con barra de desplazamiento y bordes difuminados, secciones agrupadas en sub-tarjetas con divisores finos, interruptores visuales animados para toggles, píldoras estilizadas en selectores, íconos y chevrones `›`, corrección de contraste en barras de almacenamiento (`Row.Bar`) al enfocar, foco translúcido diferenciado en filas informativas y transiciones fluidas de subpágina acotadas al `ScrollView`.

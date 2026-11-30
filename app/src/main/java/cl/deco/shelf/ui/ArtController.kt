@@ -308,7 +308,7 @@ internal class ArtController(
     private fun restoreLastArt(skipFullLoad: Boolean = false): Boolean {
         if (artBmp != null || prefs.dynamicBg) return false
         val path = prefs.sp.getString("last_art_path", null) ?: return false
-        if ((Theme.season != null) != path.contains("/seasonal/")) return false
+        if (!seasonMatches(path)) return false
         val ts = prefs.sp.getLong("last_art_ts", 0L)
         val f = File(path)
         if (!f.exists() || System.currentTimeMillis() - ts > prefs.bgIntervalMin * 60_000L) return false
@@ -470,9 +470,14 @@ internal class ArtController(
         Theme.animateTo(p ?: Theme.neutral(), 400L, animate)
     }
 
+    private fun seasonMatches(path: String): Boolean {
+        val active = cl.deco.shelf.util.Seasonal.activeForMode(java.time.LocalDate.now(), prefs.seasonalMode)
+        return if (active == null) !path.contains("/seasonal/") else path.contains("/seasonal/$active-")
+    }
+
     private fun lastArtFresh(): Boolean {
         val path = prefs.sp.getString("last_art_path", null) ?: return false
-        if ((Theme.season != null) != path.contains("/seasonal/")) return false // entra o sale de temporada: fondo nuevo
+        if (!seasonMatches(path)) return false // entra, sale o cambia de temporada: fondo nuevo
         return File(path).exists() && System.currentTimeMillis() - prefs.sp.getLong("last_art_ts", 0L) <= prefs.bgIntervalMin * 60_000L
     }
 

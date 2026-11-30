@@ -196,6 +196,10 @@ class TopBar(
             val s = if (has) 1.04f else 1f
             v.animate().scaleX(s).scaleY(s).setDuration(140).setInterpolator(Ui.DECEL).start()
             if (has && season != null) nudge(img)
+            else {
+                img.animate().cancel()
+                img.scaleX = 1f; img.scaleY = 1f; img.rotation = 0f; img.translationY = 0f
+            }
         }
         val lbl = tv(ctx, 14f, Ui.TEXT, "sans-serif-medium").apply {
             this.text = text
@@ -423,6 +427,8 @@ class TopBar(
                 }
             }
             lbl?.setTextColor(fg)
+            img.animate().cancel()
+            img.scaleX = 1f; img.scaleY = 1f; img.rotation = 0f; img.translationY = 0f
             val size = ctx.dp(if (halloween) 24 else 18)
             img.layoutParams = img.layoutParams.apply { width = size; height = size }
             when {
@@ -442,6 +448,7 @@ class TopBar(
                     img.alpha = 1f
                 }
             }
+            p.refreshDrawableState()
         }
     }
 
