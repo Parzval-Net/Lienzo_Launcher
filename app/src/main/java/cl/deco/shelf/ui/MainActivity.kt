@@ -169,7 +169,7 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
         prefs = ShelfPrefs(this)
         applyLocalePrefs()
         Theme.dynamic = prefs.dynamicColors
-        Theme.season = Seasonal.paletteFor(LocalDate.now(), prefs.seasonal)
+        Theme.season = Seasonal.paletteForMode(LocalDate.now(), prefs.seasonalMode)
         screenH = resources.displayMetrics.heightPixels
 
         val radius = dpf(12f)
@@ -319,7 +319,7 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
             onWifi = { QuickAccess.launch(this, QuickAccess.items[0]) },
             onSettings = { openSettingsChooser() },
         )
-        topBar.setSeason(Seasonal.active(LocalDate.now(), prefs.seasonal))
+        topBar.setSeason(Seasonal.activeForMode(LocalDate.now(), prefs.seasonalMode))
         content.addView(topBar, FrameLayout.LayoutParams(-1, dp(76)).apply {
             topMargin = dp(16); leftMargin = dp(34); rightMargin = dp(34)
         })
@@ -565,9 +565,9 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
         seasonalWelcomeOncePerDay()
     }
 
-    /** Saludo animado de temporada (murciélagos en Halloween, nieve suave en Navidad) la primera vez del día. */
+    /** Saludo animado de temporada (murciélagos en Halloween, nieve en Navidad, destellos en Año Nuevo) una vez al día. */
     private fun seasonalWelcomeOncePerDay() {
-        val season = Seasonal.active(LocalDate.now(), prefs.seasonal) ?: return
+        val season = Seasonal.activeForMode(LocalDate.now(), prefs.seasonalMode) ?: return
         val today = LocalDate.now().toString()
         val key = "season_${season}_day"
         if (prefs.sp.getString(key, null) == today) return
@@ -582,6 +582,11 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
                 val v = SnowfallView(this)
                 rootView.addView(v, FrameLayout.LayoutParams(-1, -1))
                 v.play(28, 5500L) { rootView.post { rootView.removeView(v) } }
+            }
+            Seasonal.NEWYEAR_ID -> {
+                val v = FireworksView(this)
+                rootView.addView(v, FrameLayout.LayoutParams(-1, -1))
+                v.play(9, 4600L) { rootView.post { rootView.removeView(v) } }
             }
         }
     }
@@ -696,7 +701,8 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
             val t = LocalTime.now()
             topBar.setTime(Es.hora(t.hour, t.minute, prefs.clock24))
             val d = LocalDate.now()
-            topBar.setGreeting(t.hour, if (Theme.season != null) Seasonal.greeting(d, t.hour, Es.english) else null)
+            val activeSeason = Seasonal.activeForMode(d, prefs.seasonalMode)
+            topBar.setGreeting(t.hour, Seasonal.greetingForSeason(activeSeason, d, t.hour, Es.english))
             topBar.setWifiSsid(getWifiSsid())
             if (d != lastDate) {
                 lastDate = d
@@ -758,17 +764,22 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
         val list = holidayCache[d.year]
         if (list == null) { loadHolidays(d.year); return }
         holidayName = list.firstOrNull { it.date == d }?.name
-        topBar.setHoliday(holidayName ?: if (Theme.season != null) Seasonal.label(d, Es.english) else null)
+        val activeSeason = Seasonal.activeForMode(d, prefs.seasonalMode)
+        topBar.setHoliday(holidayName ?: Seasonal.labelForSeason(activeSeason, d, Es.english))
     }
 
     /** Entra o sale de la skin de temporada al cambiar el día o el ajuste. */
     private fun applySeason(d: LocalDate) {
-        val s = Seasonal.paletteFor(d, prefs.seasonal)
+        val id = Seasonal.activeForMode(d, prefs.seasonalMode)
+        val s = Seasonal.paletteForSeason(id)
         if (s === Theme.season) return
         Theme.season = s
-        topBar.setSeason(Seasonal.active(d, prefs.seasonal))
+        topBar.setSeason(id)
         artController.applyPalette(animate = true)
-        if (ready) artController.nextArtNow() // cambia a (o sale de) las obras de temporada
+        if (ready) {
+            artController.nextArtNow() // cambia a (o sale de) las obras de temporada
+            seasonalWelcomeOncePerDay()
+        }
     }
 
     private fun loadHolidays(year: Int) {
@@ -1348,7 +1359,13 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
                 applyState(state, animate = false)
             }
             ShelfPrefs.DYNAMIC_COLORS -> { Theme.dynamic = prefs.dynamicColors; artController.applyPalette(animate = true) }
-            ShelfPrefs.SEASONAL -> { val d = LocalDate.now(); applySeason(d); updateHoliday(d) }
+            ShelfPrefs.SEASONAL -> {
+                val d = LocalDate.now()
+                applySeason(d)
+                updateHoliday(d)
+                val active = Seasonal.activeForMode(d, prefs.seasonalMode)
+                topBar.setGreeting(LocalTime.now().hour, Seasonal.greetingForSeason(active, d, LocalTime.now().hour, Es.english))
+            }
             ShelfPrefs.ART_ON, ShelfPrefs.ART_WAIT -> scheduleArtMode()
             ShelfPrefs.TOP_SHELF, ShelfPrefs.CONTINUE_ROW -> {
                 shelfView.clear(); shelfPkg = null
@@ -1614,6 +1631,23 @@ class MainActivity : Activity(), AppAdapter.Callbacks, SettingsHost {
     override fun freeMemory() {
         trimCaches()
         Toast.makeText(this, t("Memoria liberada: ${pss()}", "Memory freed: ${pss()}"), Toast.LENGTH_SHORT).show()
+    }
+
+    override fun loadSeasonalPack(season: String) {
+        ioArt.execute {
+            val art = cl.deco.shelf.data.art.SeasonalArt(this)
+            val (before, total) = art.status(season)
+            art.prefetch(season)
+            main.post {
+                val msg = if (before >= total && total > 0) {
+                    t("Pack temático listo ($before/$total obras)", "Theme pack ready ($before/$total artworks)")
+                } else {
+                    t("Descargando obras del pack en segundo plano…", "Downloading theme artworks in background…")
+                }
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                artController.nextArtNow()
+            }
+        }
     }
 
     /** Suelta las cachés propias: LRU de tiles y, fuera de la grilla, el bitmap blur (se regenera al abrir la grilla). */

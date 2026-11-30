@@ -355,10 +355,32 @@ class TopBar(
     }
 
     private fun pillIcon(p: View?) = (p as? LinearLayout)?.getChildAt(0) as? ImageView
+    private fun pillLabel(p: View?) = p?.findViewWithTag<TextView>("pill_label")
+
+    private fun pillBg(idleFill: Int, idleStroke: Int, focusFill: Int, focusStroke: Int = 0) = StateListDrawable().apply {
+        val on = GradientDrawable().apply {
+            setColor(focusFill)
+            cornerRadius = ctx.dpf(20f)
+            if (focusStroke != 0) setStroke(ctx.dp(2), focusStroke)
+        }
+        addState(intArrayOf(android.R.attr.state_focused), on)
+        addState(intArrayOf(android.R.attr.state_activated), on)
+        addState(intArrayOf(), GradientDrawable().apply {
+            setColor(idleFill)
+            cornerRadius = ctx.dpf(20f)
+            setStroke(ctx.dp(1), idleStroke)
+        })
+    }
+
+    private fun pillFg(focusColor: Int, idleColor: Int) = android.content.res.ColorStateList(
+        arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf(android.R.attr.state_activated), intArrayOf()),
+        intArrayOf(focusColor, focusColor, idleColor),
+    )
 
     private fun seasonIcons() {
         val halloween = season == cl.deco.shelf.util.Seasonal.HALLOWEEN_ID
         val christmas = season == cl.deco.shelf.util.Seasonal.CHRISTMAS_ID
+        val newYear = season == cl.deco.shelf.util.Seasonal.NEWYEAR_ID
         val entries = when {
             halloween -> listOf(
                 wifiPill to (if (online) cl.deco.shelf.R.drawable.halloween_pumpkin_lit else cl.deco.shelf.R.drawable.halloween_pumpkin_dark),
@@ -370,12 +392,37 @@ class TopBar(
                 inputsPill to cl.deco.shelf.R.drawable.ic_xmas_tree,
                 settingsPill to cl.deco.shelf.R.drawable.ic_xmas_gift,
             )
+            newYear -> listOf(
+                wifiPill to cl.deco.shelf.R.drawable.ic_ny_clock,
+                inputsPill to cl.deco.shelf.R.drawable.ic_ny_sparkles,
+                settingsPill to cl.deco.shelf.R.drawable.ic_ny_glass,
+            )
             else -> listOf(wifiPill to 0, inputsPill to 0, settingsPill to 0)
         }
         for ((p, iconRes) in entries) {
+            if (p == null) continue
             val img = pillIcon(p) ?: continue
-            if (img.getTag(cl.deco.shelf.R.id.season_tint) == null) img.setTag(cl.deco.shelf.R.id.season_tint, img.imageTintList)
-            val savedTint = img.getTag(cl.deco.shelf.R.id.season_tint) as? android.content.res.ColorStateList
+            val lbl = pillLabel(p)
+            // Estilo temporal de las píldoras según la temporada (vuelve a vidrio ahumado neutro al terminar)
+            val fg = when {
+                christmas -> {
+                    p.background = pillBg(0x94102E20.toInt(), 0x8CE5B54A.toInt(), 0xF2B8293D.toInt(), 0xFFE5B54A.toInt())
+                    pillFg(Ui.TEXT, 0xFFFFF8E8.toInt())
+                }
+                newYear -> {
+                    p.background = pillBg(0x94101830.toInt(), 0x88F2C94C.toInt(), 0xF2EBC85B.toInt(), 0xFFFFF5CC.toInt())
+                    pillFg(0xFF101522.toInt(), 0xFFF5F7FF.toInt())
+                }
+                halloween -> {
+                    p.background = pillBg(0x941D1128.toInt(), 0x80FF7A1A.toInt(), Glass.FOCUS, 0xFFFF7A1A.toInt())
+                    pillFg(Glass.FOCUS_TEXT, Ui.TEXT)
+                }
+                else -> {
+                    p.background = pillBg(Glass.PILL_IDLE, Glass.STROKE, Glass.FOCUS)
+                    pillFg(Glass.FOCUS_TEXT, Ui.TEXT)
+                }
+            }
+            lbl?.setTextColor(fg)
             val size = ctx.dp(if (halloween) 24 else 18)
             img.layoutParams = img.layoutParams.apply { width = size; height = size }
             when {
@@ -384,21 +431,21 @@ class TopBar(
                     img.imageTintList = null
                     img.alpha = 1f
                 }
-                christmas -> {
+                christmas || newYear -> {
                     img.setImageResource(iconRes)
-                    img.imageTintList = savedTint
+                    img.imageTintList = fg
                     img.alpha = if (p === wifiPill && !online) 0.45f else 1f
                 }
                 else -> {
                     img.setImageResource(img.tag as Int)
-                    img.imageTintList = savedTint
+                    img.imageTintList = fg
                     img.alpha = 1f
                 }
             }
         }
     }
 
-    /** Micro-animación al enfocar las píldoras en temporada (Halloween o Navidad). */
+    /** Micro-animación al enfocar las píldoras en temporada (Halloween, Navidad o Año Nuevo). */
     private fun nudge(img: ImageView) {
         img.animate().cancel(); img.scaleX = 1f; img.scaleY = 1f; img.rotation = 0f; img.translationY = 0f
         when (season) {
@@ -421,6 +468,17 @@ class TopBar(
                 }
                 cl.deco.shelf.R.drawable.ic_q_settings -> img.animate().translationY(-ctx.dpf(3f)).setDuration(160).withEndAction {
                     img.animate().translationY(0f).setDuration(160)
+                }
+            }
+            cl.deco.shelf.util.Seasonal.NEWYEAR_ID -> when (img.tag as Int) {
+                cl.deco.shelf.R.drawable.ic_inputs -> img.animate().scaleX(1.20f).scaleY(1.20f).setDuration(140).withEndAction {
+                    img.animate().scaleX(1f).scaleY(1f).setDuration(140)
+                }
+                cl.deco.shelf.R.drawable.ic_q_wifi -> img.animate().rotation(-8f).setDuration(120).withEndAction {
+                    img.animate().rotation(8f).setDuration(140).withEndAction { img.animate().rotation(0f).setDuration(120) }
+                }
+                cl.deco.shelf.R.drawable.ic_q_settings -> img.animate().rotation(10f).setDuration(160).withEndAction {
+                    img.animate().rotation(0f).setDuration(180)
                 }
             }
         }

@@ -45,6 +45,8 @@ interface SettingsHost {
     fun updateStatus(): String
     /** "Liberar memoria de Lienzo": suelta las cachés propias (tiles, imágenes de tarjetas, blur fuera de la grilla). */
     fun freeMemory()
+    /** Descarga/aplica bajo demanda las obras del pack temático [season]. */
+    fun loadSeasonalPack(season: String)
 }
 
 /** Construye las páginas del panel de ajustes a partir de ShelfPrefs. */
@@ -194,8 +196,49 @@ class SettingsPages(private val ctx: android.content.Context, private val panel:
         toggle(t("Atenuar de noche", "Dim at night"), ShelfPrefs.NIGHT_DIM, t("Sí", "Yes"), t("No", "No"), { p.nightDim }, { p.nightDim = it }),
         choice(t("Desenfoque en grilla", "App grid blur"), ShelfPrefs.BLUR_LEVEL, listOf(t("Ninguno", "None"), t("Bajo", "Low"), t("Medio", "Medium"), t("Alto", "High")), listOf(0, 1, 2, 3), { p.blurLevel }, { p.blurLevel = it }),
         toggle(t("Colores", "Colors"), ShelfPrefs.DYNAMIC_COLORS, t("Dinámicos desde la obra", "Dynamic from artwork"), t("Neutros", "Neutral"), { p.dynamicColors }, { p.dynamicColors = it }),
-        toggle(t("Temporada", "Seasonal"), ShelfPrefs.SEASONAL, t("Halloween y Navidad", "Halloween & Christmas"), t("Apagada", "Off"), { p.seasonal }, { p.seasonal = it }),
-    ))
+    ) + seasonalRows())
+
+    /** Controles del pack temático temporal: automático por fechas, activación manual bajo demanda o apagado. */
+    private fun seasonalRows(): List<Row> {
+        val active = cl.deco.shelf.util.Seasonal.activeForMode(java.time.LocalDate.now(), p.seasonalMode)
+        val rows = ArrayList<Row>()
+        rows += Row.Section(t("Temas de temporada", "Seasonal themes"))
+        rows += choice(
+            t("Tema temporal", "Seasonal theme"),
+            ShelfPrefs.SEASONAL,
+            listOf(
+                t("Automático (fechas)", "Automatic (dates)"),
+                t("Navidad", "Christmas"),
+                t("Año Nuevo", "New Year"),
+                "Halloween",
+                t("Desactivado", "Off"),
+            ),
+            listOf(
+                cl.deco.shelf.util.Seasonal.MODE_AUTO,
+                cl.deco.shelf.util.Seasonal.CHRISTMAS_ID,
+                cl.deco.shelf.util.Seasonal.NEWYEAR_ID,
+                cl.deco.shelf.util.Seasonal.HALLOWEEN_ID,
+                cl.deco.shelf.util.Seasonal.MODE_OFF,
+            ),
+            { p.seasonalMode },
+            { p.seasonalMode = it; main.post { panel.rebuild() } },
+        )
+        if (active != null) {
+            val art = cl.deco.shelf.data.art.SeasonalArt(ctx)
+            rows += Row.Act(t("Cargar obras del pack", "Load theme artworks"), {
+                val (ready, total) = art.status(active)
+                if (ready >= total && total > 0) t("$ready/$total obras listas", "$ready/$total artworks ready")
+                else t("$ready/$total · OK para descargar", "$ready/$total · OK to download")
+            }) { host.loadSeasonalPack(active); main.postDelayed({ if (panel.isOpen) panel.rebuild() }, 1500L) }
+        }
+        rows += Row.Info("") {
+            t(
+                "Automático: Halloween (24 oct–1 nov), Navidad (1–28 dic) y Año Nuevo (29 dic–3 ene). Puedes activar cualquiera cuando quieras o desactivarlo.",
+                "Automatic: Halloween (Oct 24–Nov 1), Christmas (Dec 1–28) and New Year (Dec 29–Jan 3). Activate any manually or turn off anytime.",
+            )
+        }
+        return rows
+    }
 
     /** Todas las colecciones (imágenes o videos), General primero. */
     private fun allCollections(): List<String> =

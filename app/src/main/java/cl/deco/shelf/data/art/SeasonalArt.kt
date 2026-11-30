@@ -26,7 +26,7 @@ class SeasonalArt(context: Context) {
 
     /** Próximo fondo de la temporada vigente, o null fuera de temporada (y entonces libera los archivos). */
     fun next(): Artwork? {
-        val season = Seasonal.active(LocalDate.now(), prefs.seasonal)
+        val season = Seasonal.activeForMode(LocalDate.now(), prefs.seasonalMode)
         if (season == null) {
             if (dir.exists()) dir.deleteRecursively()
             return null
@@ -56,6 +56,20 @@ class SeasonalArt(context: Context) {
         tickPrefs.edit().putInt(lastKey, pickedIdx).apply()
         val w = list[pickedIdx]
         return Artwork(id = "season-$season-${w.file}", title = w.title, artist = w.author, year = w.year, museum = w.license, file = pickedFile)
+    }
+
+    /** Progreso de descarga del pack [season]: (obras listas en disco, total). */
+    fun status(season: String): Pair<Int, Int> {
+        val list = catalogFor(season) ?: return 0 to 0
+        val ready = list.count { it.bundled || fileFor(season, it).length() > 0L }
+        return ready to list.size
+    }
+
+    /** Inicia la descarga en segundo plano de las obras faltantes del pack [season]. */
+    fun prefetch(season: String) {
+        val list = catalogFor(season) ?: return
+        ensureFallback(season, list[0])
+        if (list.any { !it.bundled && fileFor(season, it).length() == 0L }) startDownload(season, list)
     }
 
     private fun fileFor(season: String, w: Wallpaper) = File(dir, "$season-${w.file}")
@@ -145,6 +159,7 @@ class SeasonalArt(context: Context) {
         private fun catalogFor(season: String): List<Wallpaper>? = when (season) {
             Seasonal.HALLOWEEN_ID -> HALLOWEEN
             Seasonal.CHRISTMAS_ID -> CHRISTMAS
+            Seasonal.NEWYEAR_ID -> NEWYEAR
             else -> null
         }
 
@@ -168,6 +183,15 @@ class SeasonalArt(context: Context) {
             Wallpaper("006.jpg", "El corto día de invierno llega a su fin", "Joseph Farquharson", "Lady Lever Art Gallery · Dominio público", year = "1903"),
             Wallpaper("007.jpg", "Paisaje invernal con patinadores", "Hendrick Avercamp", "Dominio público", year = "c. 1610"),
             Wallpaper("008.jpg", "La urraca (La Pie)", "Claude Monet", "Musée d'Orsay · Dominio público", year = "1868-1869"),
+        )
+
+        private val NEWYEAR = listOf(
+            Wallpaper("001.webp", "Muelle de Liverpool a la luz de la luna", "John Atkinson Grimshaw", "Dominio público", bundled = true, year = "1887"),
+            Wallpaper("002.jpg", "¡Hip, hip, hurra! Fiesta de artistas en Skagen", "Peder Severin Krøyer", "Museo de Arte de Gotemburgo · Dominio público", year = "1888"),
+            Wallpaper("003.jpg", "Noche de luna en el Dniéper", "Arkhip Kuindzhi", "Museo Estatal Ruso · Dominio público", year = "1880"),
+            Wallpaper("004.jpg", "Velada en los Campos Elíseos", "Jean Béraud", "Dominio público", year = "c. 1890"),
+            Wallpaper("005.jpg", "Constantinopla a la luz de la luna", "Ivan Aivazovsky", "Dominio público", year = "1846"),
+            Wallpaper("006.jpg", "San Giorgio Maggiore al crepúsculo", "Claude Monet", "National Museum Cardiff · Dominio público", year = "1908"),
         )
     }
 }
