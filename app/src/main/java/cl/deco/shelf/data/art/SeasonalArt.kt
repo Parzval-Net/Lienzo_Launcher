@@ -177,21 +177,21 @@ class SeasonalArt(context: Context) {
         private val CHRISTMAS = listOf(
             Wallpaper("001.webp", "Feliz Navidad (Glade Jul)", "Viggo Johansen", "Colección Hirschsprung · Dominio público", bundled = true, year = "1891"),
             Wallpaper("002.jpg", "El censo de Belén", "Pieter Bruegel el Viejo", "Museos Reales de Bellas Artes de Bélgica · Dominio público", year = "1566"),
-            Wallpaper("003.jpg", "La adoración de los pastores", "Gerard van Honthorst", "Wallraf-Richartz-Museum · Dominio público", year = "1622"),
+            Wallpaper("003.jpg", "Árbol de Navidad junto a la chimenea", "Colección navideña de Lienzo", "CC0 1.0"),
             Wallpaper("004.jpg", "Nochebuena (Julaftonen)", "Carl Larsson", "Nationalmuseum, Estocolmo · Dominio público", year = "1904"),
-            Wallpaper("005.jpg", "El recién nacido (Le Nouveau-Né)", "Georges de La Tour", "Musée des Beaux-Arts de Rennes · Dominio público", year = "c. 1648"),
-            Wallpaper("006.jpg", "El corto día de invierno llega a su fin", "Joseph Farquharson", "Lady Lever Art Gallery · Dominio público", year = "1903"),
-            Wallpaper("007.jpg", "Paisaje invernal con patinadores", "Hendrick Avercamp", "Dominio público", year = "c. 1610"),
-            Wallpaper("008.jpg", "La urraca (La Pie)", "Claude Monet", "Musée d'Orsay · Dominio público", year = "1868-1869"),
+            Wallpaper("005.jpg", "Mercado navideño europeo al anochecer", "Colección navideña de Lienzo", "CC0 1.0"),
+            Wallpaper("006.jpg", "Aldea alpina en Nochebuena", "Colección navideña de Lienzo", "CC0 1.0"),
+            Wallpaper("007.jpg", "Bodegón navideño a la luz de las velas", "Colección navideña de Lienzo", "CC0 1.0"),
+            Wallpaper("008.jpg", "Cabaña nevada en Nochebuena", "Colección navideña de Lienzo", "CC0 1.0"),
         )
 
         private val NEWYEAR = listOf(
-            Wallpaper("001.webp", "Muelle de Liverpool a la luz de la luna", "John Atkinson Grimshaw", "Dominio público", bundled = true, year = "1887"),
+            Wallpaper("001.webp", "Fuegos artificiales sobre el río a medianoche", "Colección Año Nuevo de Lienzo", "CC0 1.0", bundled = true),
             Wallpaper("002.jpg", "¡Hip, hip, hurra! Fiesta de artistas en Skagen", "Peder Severin Krøyer", "Museo de Arte de Gotemburgo · Dominio público", year = "1888"),
-            Wallpaper("003.jpg", "Noche de luna en el Dniéper", "Arkhip Kuindzhi", "Museo Estatal Ruso · Dominio público", year = "1880"),
-            Wallpaper("004.jpg", "Velada en los Campos Elíseos", "Jean Béraud", "Dominio público", year = "c. 1890"),
-            Wallpaper("005.jpg", "Constantinopla a la luz de la luna", "Ivan Aivazovsky", "Dominio público", year = "1846"),
-            Wallpaper("006.jpg", "San Giorgio Maggiore al crepúsculo", "Claude Monet", "National Museum Cardiff · Dominio público", year = "1908"),
+            Wallpaper("003.jpg", "Torre del reloj en Nochevieja", "Colección Año Nuevo de Lienzo", "CC0 1.0"),
+            Wallpaper("004.jpg", "Brindis de Año Nuevo bajo las estrellas", "Colección Año Nuevo de Lienzo", "CC0 1.0"),
+            Wallpaper("005.jpg", "Faroles dorados y fuegos sobre la bahía", "Colección Año Nuevo de Lienzo", "CC0 1.0"),
+            Wallpaper("006.jpg", "Bulevar parisino en Nochevieja", "Colección Año Nuevo de Lienzo", "CC0 1.0"),
         )
     }
 }
